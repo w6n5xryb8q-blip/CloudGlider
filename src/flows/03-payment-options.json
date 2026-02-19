@@ -1,0 +1,80 @@
+{
+  "flow_id": "03-payment-options",
+  "flow_name": "Payment Plans and Payment Options",
+  "irs_source": "https://www.irs.gov/payments/payment-plans-installment-agreements",
+  "last_verified": "2026-02-19",
+  "steps": [
+    {
+      "step_id": "amount_check",
+      "type": "button_selection",
+      "content": "Payment plan questions.\n\nDoes the client know approximately how much they owe the IRS?",
+      "options": [
+        { "label": "Less than $10,000", "route_to": "payment_under_10k" },
+        { "label": "$10,000 to $50,000", "route_to": "payment_10k_to_50k" },
+        { "label": "More than $50,000", "route_to": "payment_over_50k" },
+        { "label": "Not sure how much they owe", "route_to": "payment_unknown_amount" }
+      ]
+    },
+    {
+      "step_id": "payment_under_10k",
+      "type": "message",
+      "content": "Under $10,000 (ten thousand dollars) owed.\n\nGood news — this is the simplest situation.\n\nThe IRS usually approves payment plans automatically when:\n  • The amount owed is $10,000 or less\n  • The client has filed all required returns\n  • The client has not had a payment plan in the last 5 years\n  • The client agrees to pay in full within 3 years\n\nHow to apply online (no CPA needed for this step):\n  Go to: https://www.irs.gov/payments/online-payment-agreement-application\n\nThe client needs:\n  1. SSN or ITIN\n  2. Filing status\n  3. The tax year(s) they owe for\n  4. A bank account or debit card for payments\n\nIMPORTANT to tell the client:\n  'A payment plan does NOT stop interest and penalties from growing.\n   Pay as much as possible upfront to reduce the total cost.\n   Make every payment on time — a missed payment can cancel the plan.'",
+      "disclaimer_template": "standard_with_dollar_amounts",
+      "irs_source_url": "https://www.irs.gov/payments/payment-plans-installment-agreements",
+      "followup_buttons": [
+        { "label": "Client wants to pay online right now", "route_to": "payment_direct_pay" },
+        { "label": "Client cannot afford the minimum payment", "route_to": "payment_hardship" },
+        { "label": "Start a new question", "route_to": "00-welcome" }
+      ]
+    },
+    {
+      "step_id": "payment_10k_to_50k",
+      "type": "message",
+      "content": "$10,000 to $50,000 owed.\n\nOnline payment plans are still available in this range, but with\nmore requirements.\n\nGeneral rules for this range:\n  • Client must agree to pay by direct debit (automatic bank withdrawal)\n  • Must file all required returns first\n  • Cannot have an open bankruptcy\n  • No financial statement required (no Form 433)\n\nHow to apply:\n  Go to: https://www.irs.gov/payments/online-payment-agreement-application\n\nOR the client's CPA can set this up using the IRS Practitioner Priority\nService — which is often faster and more flexible.\n\nWARNING: In this dollar range, having a CPA help is strongly\nadvised. There may be penalty abatement opportunities that\na CPA can negotiate that the online tool will not offer.\n\nDo not commit to a specific payment amount without CPA review.",
+      "disclaimer_template": "standard_with_dollar_amounts",
+      "irs_source_url": "https://www.irs.gov/payments/payment-plans-installment-agreements",
+      "escalation_recommended": true,
+      "followup_buttons": [
+        { "label": "Escalate to CPA", "route_to": "99-escalation" },
+        { "label": "Client wants to apply online themselves", "route_to": "payment_online_application" },
+        { "label": "Start a new question", "route_to": "00-welcome" }
+      ]
+    },
+    {
+      "step_id": "payment_over_50k",
+      "type": "message",
+      "content": "STOP — This requires a CPA.\n\nWhen a client owes more than $50,000 (fifty thousand dollars):\n  • Standard online payment plans do NOT apply\n  • The IRS requires financial disclosure (usually Form 433-A)\n  • Options available include:\n      - Installment Agreement (but may require IRS negotiation)\n      - Partial Payment Installment Agreement (PPIA)\n      - Offer in Compromise (paying less than the full amount)\n      - Currently Not Collectible status (hardship)\n  • A licensed CPA or Enrolled Agent must handle this\n\nDo NOT give the client specific advice on what option to pursue.\nDo NOT tell them what they will qualify for.\nDo NOT give them a dollar figure.\n\nScript for the client:\n  'For an amount at this level, I want to connect you with one\n   of our licensed CPAs. They have the best tools to find the\n   right solution for your situation. Let me transfer you now.'",
+      "disclaimer_template": "urgent",
+      "irs_source_url": "https://www.irs.gov/payments/payment-plans-installment-agreements",
+      "auto_escalate": true,
+      "followup_buttons": [
+        { "label": "ESCALATE NOW", "route_to": "99-escalation" }
+      ]
+    },
+    {
+      "step_id": "payment_unknown_amount",
+      "type": "message",
+      "content": "Client is not sure how much they owe.\n\nHere is how the client can find out:\n\nOption 1 — IRS Online Account (fastest):\n  Go to: https://www.irs.gov/payments/your-online-account\n  The client can see their current balance, payment history,\n  and any pending notices.\n\nOption 2 — Call the IRS:\n  Individual taxpayer line: 1-800-829-1040\n  Hours: Monday–Friday, 7am–7pm local time\n  (WARNING: Wait times can be very long — 30+ minutes)\n\nOption 3 — IRS transcript:\n  Order an Account Transcript at:\n  https://www.irs.gov/individuals/get-transcript\n  This shows all activity on the account.\n\nOnce the client knows the amount, come back to this flow\nto find the right payment option.",
+      "disclaimer_template": "standard",
+      "irs_source_url": "https://www.irs.gov/payments/your-online-account"
+    },
+    {
+      "step_id": "payment_direct_pay",
+      "type": "message",
+      "content": "Client wants to pay the IRS directly online right now.\n\nIRS Direct Pay — the safest and fastest way to pay:\n  Go to: https://www.irs.gov/payments/direct-pay\n\nWhat the client needs:\n  1. Bank account number and routing number\n  2. The tax year they are paying for\n  3. The reason for payment (select from a menu)\n\nFree to use — no fees.\nPayment posts to the client's IRS account within 1 to 2 business days.\n\nAlternative payment options:\n  • IRS2Go app (mobile)\n  • Electronic Federal Tax Payment System (EFTPS): https://www.eftps.gov\n    (requires enrollment — not instant)\n  • Debit or credit card (through a third-party processor — fees apply)\n  • Check by mail (slowest — certified mail recommended)",
+      "disclaimer_template": "standard",
+      "irs_source_url": "https://www.irs.gov/payments/direct-pay"
+    },
+    {
+      "step_id": "payment_hardship",
+      "type": "message",
+      "content": "Client cannot afford any payment right now.\n\nThis is a specific situation that needs a CPA.\n\nWhy this needs escalation:\n  There is an IRS option called 'Currently Not Collectible' (CNC) status.\n  This temporarily stops IRS collection if the client cannot pay\n  basic living expenses AND the tax debt.\n\n  Qualifying for CNC status requires:\n  • Filing all required returns\n  • Completing Form 433-F or 433-A (financial statement)\n  • Proving income does not cover basic expenses\n\nA support agent cannot evaluate whether a client qualifies for CNC.\nThis requires a CPA to review the client's full financial picture.\n\nDo NOT tell the client they qualify. Do NOT tell them they do not qualify.\n\nScript for the client:\n  'There are options for clients in financial hardship. I want to\n   connect you with one of our CPAs who can review the full picture\n   and find the best path forward. Let me transfer you now.'",
+      "disclaimer_template": "urgent",
+      "irs_source_url": "https://www.irs.gov/businesses/small-businesses-self-employed/currently-not-collectible",
+      "auto_escalate": true,
+      "followup_buttons": [
+        { "label": "ESCALATE NOW", "route_to": "99-escalation" }
+      ]
+    }
+  ]
+}

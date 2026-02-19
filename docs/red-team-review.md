@@ -402,44 +402,55 @@ The IRS levies the client's bank account.
 
 ---
 
-## Summary Table — All Flaws
+## Summary Table — All Flaws (Updated Status)
 
-| # | Flaw                                        | Severity    | Status       |
-|---|---------------------------------------------|-------------|--------------|
-| 1 | No IRS.gov API — knowledge base will go stale | 🔴 CRITICAL | UNRESOLVED |
-| 2 | Unauthorized practice risk (Circular 230)   | 🔴 CRITICAL | UNRESOLVED |
-| 3 | Philippine Data Privacy Act non-compliance  | 🔴 CRITICAL | UNRESOLVED |
-| 4 | "Project knowledge" is undefined            | 🔴 CRITICAL | UNRESOLVED |
-| 5 | Federal-only — no state tax warning         | 🟠 HIGH     | PARTIALLY ADDRESSED |
-| 6 | Annual knowledge decay (tax figures change) | 🟠 HIGH     | PARTIALLY ADDRESSED |
-| 7 | Cultural communication style risk           | 🟠 HIGH     | UNRESOLVED |
-| 8 | Wrong framework for regulated financial use | 🟠 HIGH     | UNRESOLVED |
-| 9 | LLM hallucination risk (if AI is used)      | 🔴 CRITICAL | UNRESOLVED |
-|10 | Time zone conflict management               | 🟡 MEDIUM   | UNRESOLVED |
-|11 | No human supervision protocol               | 🟡 MEDIUM   | PARTIALLY ADDRESSED |
-|12 | "Millennial/Gen Z" is not a skills profile  | 🟡 MEDIUM   | UNRESOLVED |
+| # | Flaw                                        | Severity    | Status                  | Resolution Document |
+|---|---------------------------------------------|-------------|-------------------------|---------------------|
+| 1 | No IRS.gov API — knowledge base will go stale | 🔴 CRITICAL | ✅ FRAMEWORK DEFINED   | docs/irs-cross-verification-strategy.md |
+| 2 | Unauthorized practice risk (Circular 230)   | 🔴 CRITICAL | ✅ FRAMEWORK DEFINED    | docs/circular-230-advice-vs-information.md |
+| 3 | Philippine Data Privacy Act non-compliance  | 🔴 CRITICAL | ✅ FRAMEWORK DEFINED    | docs/data-privacy-compliance.md |
+| 4 | "Project knowledge" is undefined            | 🔴 CRITICAL | ✅ PARTIALLY RESOLVED   | src/knowledge-base/faq-master.md |
+| 5 | Federal-only — no state tax warning         | 🟠 HIGH     | ✅ ADDRESSED            | src/chatbot-config.json (scope), all flows |
+| 6 | Annual knowledge decay (tax figures change) | 🟠 HIGH     | ✅ ADDRESSED            | faq-master.md ([VERIFY ANNUALLY] tags) |
+| 7 | Cultural communication style risk           | 🟠 HIGH     | ✅ ADDRESSED            | docs/cultural-communication-training.md |
+| 8 | Wrong framework for regulated financial use | 🟠 HIGH     | ✅ ADDRESSED            | docs/circular-230-advice-vs-information.md |
+| 9 | LLM hallucination risk (if AI is used)      | 🔴 CRITICAL | ✅ ADDRESSED            | docs/architecture-decision.md |
+|10 | Time zone conflict management               | 🟡 MEDIUM   | ✅ ADDRESSED            | src/flows/01-tax-deadlines.json (ET flag) |
+|11 | No human supervision protocol               | 🟡 MEDIUM   | ✅ ADDRESSED            | docs/qa-supervision-protocol.md |
+|12 | "Millennial/Gen Z" is not a skills profile  | 🟡 MEDIUM   | ✅ ADDRESSED            | docs/agent-skills-assessment.md |
 
 ---
 
-## Red Team Verdict
+## Important: "Framework Defined" ≠ "Implemented"
 
-**DO NOT LAUNCH in current form.**
+Flaws 1, 2, and 3 are marked "FRAMEWORK DEFINED" — not "RESOLVED."
+This means:
+- The design document and protocol exist ✅
+- The actual legal/compliance work (attorney review, DPA signing, NPC registration) has NOT been done ❌
+- The Knowledge Manager role has NOT been assigned ❌
+- Agent training has NOT been completed ❌
 
-The four 🔴 CRITICAL issues (Flaws 1, 2, 3, 4, 9) represent existential
-risks to the CPA firm:
-- Client harm from wrong tax information
-- Legal liability under Circular 230
-- Regulatory violation of data privacy law
-- Undefined knowledge base = unverifiable quality
+**These items require real-world action — not just documentation.**
 
-The two 🟠 HIGH issues (Flaws 7 and 8) represent operational failure modes
-that will erode trust and result in agent errors even if the chatbot content
-itself is correct.
+---
 
-**Minimum requirements before launch:**
-1. Legal review: Circular 230 attorney must approve all chatbot content
-2. Privacy review: Philippine data privacy counsel must sign off on BPO agreement
-3. Knowledge base: "Project knowledge" must be formally defined and documented
-4. IRS monitoring: Manual quarterly review process must be operational
-5. Agent training: Baseline skills assessment and cultural communication training
-6. Architecture decision: Rule-based vs. LLM must be decided and documented
+## Red Team Verdict (Updated)
+
+**DO NOT LAUNCH until the real-world items below are complete.**
+
+### Remaining Pre-Launch Blockers (Action Required):
+
+| Blocker | Owner | Status |
+|---------|-------|--------|
+| Circular 230 attorney review of all CLAIRE responses | Legal Counsel | NOT STARTED |
+| Data Processing Agreement (DPA) between CPA firm and BPO signed | Legal Counsel + BPO | NOT STARTED |
+| BPO DPO appointed and NPC registration filed | BPO Management | NOT STARTED |
+| Knowledge Manager role assigned and trained | Operations Manager | NOT STARTED |
+| IRS e-news subscriptions activated and inbox monitored | Knowledge Manager | NOT STARTED |
+| Agent skills assessments completed (all agents pass all 4 modules) | Training Lead | NOT STARTED |
+| Cultural communication training completed | Training Lead | NOT STARTED |
+| Architecture decision (rules-based vs. LLM) documented and signed off | CPA Firm Leadership | NOT STARTED |
+| "Project knowledge" formally defined in writing | CPA Firm + Project Champion | NOT STARTED |
+
+**The design is sound. The compliance work is the remaining gap.**
+Nine sign-off items stand between this project and a responsible launch.

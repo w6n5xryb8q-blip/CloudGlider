@@ -1,0 +1,76 @@
+{
+  "flow_id": "02-refund-status",
+  "flow_name": "Refund Status",
+  "irs_source": "https://www.irs.gov/refunds",
+  "last_verified": "2026-02-19",
+  "steps": [
+    {
+      "step_id": "how_filed_question",
+      "type": "button_selection",
+      "content": "Refund questions. Let me ask one thing first.\n\nHow did the client file their return?",
+      "options": [
+        { "label": "E-filed (online)", "route_to": "refund_efile" },
+        { "label": "Paper (mailed)", "route_to": "refund_paper" },
+        { "label": "Not sure", "route_to": "refund_not_sure" }
+      ]
+    },
+    {
+      "step_id": "refund_efile",
+      "type": "message",
+      "content": "For e-filed returns, the IRS typically issues refunds in:\n\n• Direct deposit: 21 days or less after the IRS accepts the return\n• Paper check by mail: Longer than direct deposit — usually 4 to 6 weeks\n\nHow to check right now:\nGo to: https://www.irs.gov/refunds\nOr download the IRS2Go mobile app\n\nThe client needs 3 things to check:\n  1. Social Security Number (SSN) or ITIN\n  2. Filing status (Single, Married Filing Jointly, etc.)\n  3. The exact refund amount from their return\n\nPRIVACY RULE: Do NOT ask the client for their full SSN over the\nphone if you cannot verify their identity first. Direct them to\ncheck the IRS tool themselves.",
+      "disclaimer_template": "standard",
+      "irs_source_url": "https://www.irs.gov/refunds",
+      "followup_buttons": [
+        { "label": "It has been more than 21 days — no update", "route_to": "refund_delayed" },
+        { "label": "Client got a different refund amount than expected", "route_to": "refund_wrong_amount" },
+        { "label": "Client received a letter about their refund", "route_to": "refund_letter" },
+        { "label": "Start a new question", "route_to": "00-welcome" }
+      ]
+    },
+    {
+      "step_id": "refund_paper",
+      "type": "message",
+      "content": "For paper (mailed) returns, refunds take longer:\n\n• Direct deposit: 4 weeks or more after the IRS receives the return\n• Paper check: 6 to 8 weeks or more\n\nWhy so much longer? The IRS must manually process paper returns.\n\nHow to check:\nGo to: https://www.irs.gov/refunds\nNote: The 'Where's My Refund' tool may not show paper return\nstatus until 4 weeks after the IRS receives the return.\n\nIF the client mailed the return recently:\nThere is no way to track it yet. The client must wait 4 weeks\nbefore the IRS system will have any information.",
+      "disclaimer_template": "standard",
+      "irs_source_url": "https://www.irs.gov/refunds",
+      "followup_buttons": [
+        { "label": "It has been more than 6 weeks — no update", "route_to": "refund_delayed" },
+        { "label": "Start a new question", "route_to": "00-welcome" }
+      ]
+    },
+    {
+      "step_id": "refund_not_sure",
+      "type": "message",
+      "content": "No problem. Here is how to find out how the return was filed:\n\nOption 1: The client should have received an email confirmation\n  if they e-filed. Check their email inbox.\n\nOption 2: If a CPA or tax preparer filed it, they will know.\n\nOption 3: The client can create or log in to their IRS Online Account:\n  https://www.irs.gov/payments/your-online-account\n  This shows filing history.\n\nIf we cannot determine the filing method right now, give the client\nthe safe answer:\n  'Refunds typically take 21 days for e-filed returns and\n  6 to 8 weeks for paper returns. Check Where's My Refund\n  at IRS.gov for the most current status.'",
+      "disclaimer_template": "standard",
+      "irs_source_url": "https://www.irs.gov/refunds"
+    },
+    {
+      "step_id": "refund_delayed",
+      "type": "message",
+      "content": "Refund is delayed. Here is what to check.\n\nCommon reasons the IRS holds a refund:\n  1. The return needs more review (very common — not always a problem)\n  2. The return claimed EITC or ACTC — these refunds are held by law\n     until mid-February each year\n  3. The return has an error or missing information\n  4. The client owes other taxes — the IRS applied the refund to the debt\n  5. The client's identity needs to be verified\n  6. The return included Form 8379 (Injured Spouse Allocation)\n\nWhat to tell the client:\n  'Please check Where's My Refund at IRS.gov for the most current\n  status. If the tool shows no information after 6 weeks (paper) or\n  21 days (e-file), we may need to look further.'\n\nIF 'Where's My Refund' shows no record at all after the wait period:\n  This requires CPA escalation. The CPA can call the IRS Practitioner\n  Priority Service (PPS) line for account-level information.",
+      "disclaimer_template": "standard",
+      "irs_source_url": "https://www.irs.gov/newsroom/irs-operations-processing-times-and-refund-status",
+      "escalation_recommended": true,
+      "followup_buttons": [
+        { "label": "Escalate to CPA", "route_to": "99-escalation" },
+        { "label": "Start a new question", "route_to": "00-welcome" }
+      ]
+    },
+    {
+      "step_id": "refund_wrong_amount",
+      "type": "message",
+      "content": "Refund amount is different from what the client expected.\n\nThis happens for several reasons:\n\n  Reason 1: The IRS corrected a math error on the return\n  Reason 2: The IRS applied part of the refund to a past debt\n    (back taxes, student loans, child support, etc.)\n  Reason 3: The IRS denied or reduced a credit or deduction\n  Reason 4: A stimulus payment offset was applied\n\nThe IRS will usually send a letter explaining the adjustment.\nAsk the client:\n  'Did you receive a notice or letter from the IRS about your refund?'\n\nIf YES → use the 'IRS Notice or Letter' flow to identify the notice type\nIf NO  → The letter may still be in transit. Ask the client to wait\n          5 to 10 business days for the letter to arrive.\n\nIf the client never receives an explanation:\n  This requires CPA escalation to research the adjustment.",
+      "disclaimer_template": "standard",
+      "irs_source_url": "https://www.irs.gov/refunds/tax-season-refund-frequently-asked-questions",
+      "escalation_recommended": true
+    },
+    {
+      "step_id": "refund_letter",
+      "type": "redirect",
+      "content": "The client received a letter about their refund. Let's look up that letter.",
+      "redirect_to": "04-audit-notices",
+      "redirect_message": "Sending you to the IRS Notice flow to identify the letter."
+    }
+  ]
+}

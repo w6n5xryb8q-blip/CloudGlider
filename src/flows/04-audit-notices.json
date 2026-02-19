@@ -1,0 +1,133 @@
+{
+  "flow_id": "04-audit-notices",
+  "flow_name": "IRS Notices and Letters",
+  "irs_source": "https://www.irs.gov/individuals/understanding-your-irs-notice-or-letter",
+  "last_verified": "2026-02-19",
+  "critical_rule": "Every notice response must include a response deadline check. Missed notice deadlines can permanently eliminate the client's rights.",
+  "steps": [
+    {
+      "step_id": "notice_entry",
+      "type": "message_with_input",
+      "content": "IRS notice or letter. This is important — let us be careful.\n\nThe client received a letter from the IRS.\n\nCan the client read you the notice number?\nIt is usually in the upper right corner of the letter.\nIt looks like: CP2000, CP501, LT11, Notice 1444, etc.\n\nType the notice number below OR select a common notice from the list.",
+      "input_placeholder": "Type notice number here (e.g. CP2000)",
+      "fallback_button": "Show me the most common notices",
+      "fallback_route": "notice_common_list"
+    },
+    {
+      "step_id": "notice_common_list",
+      "type": "button_selection",
+      "content": "Select the notice type that matches what the client received:",
+      "options": [
+        { "label": "CP2000 — Income mismatch", "route_to": "notice_cp2000" },
+        { "label": "CP501/CP503 — Balance due reminder", "route_to": "notice_cp501_503" },
+        { "label": "CP504 — URGENT: intent to take state refund", "route_to": "notice_cp504" },
+        { "label": "LT11 — CRITICAL: Final notice before levy", "route_to": "notice_lt11" },
+        { "label": "CP3219A — Notice of Deficiency (court deadline)", "route_to": "notice_cp3219a" },
+        { "label": "CP2501 — IRS needs more information", "route_to": "notice_cp2501" },
+        { "label": "Letter 525 — Audit/examination", "route_to": "notice_audit_exam" },
+        { "label": "I do not see the notice type here", "route_to": "99-escalation" }
+      ]
+    },
+
+    {
+      "step_id": "notice_cp2000",
+      "type": "message",
+      "urgency": "MEDIUM",
+      "content": "CP2000 — Proposed Changes to Your Return\n\nWhat this means:\n  The IRS received income information from a third party (employer,\n  bank, broker, etc.) that does NOT match what the client reported\n  on their return.\n\n  This is NOT a bill. It is a PROPOSAL.\n  The IRS is asking: 'Do you agree or disagree?'\n\nWhat the client must do:\n  1. Check the notice date — there is a RESPONSE DEADLINE (usually 60 days)\n  2. Compare the IRS's income figure to the client's records\n  3. Respond by the deadline — agree, disagree, or partially agree\n\nThree possible responses:\n  AGREE: Client signs and pays the proposed amount\n  DISAGREE: Client provides documentation explaining the difference\n  PARTIAL: Client agrees with part and disputes part\n\nWARNING: Not responding by the deadline may result in the IRS\nassessing the proposed tax automatically.\n\nDo NOT tell the client whether they should agree or disagree.\nThis requires CPA review of the client's actual records.",
+      "disclaimer_template": "standard",
+      "irs_source_url": "https://www.irs.gov/individuals/understanding-your-cp2000-notice",
+      "escalation_recommended": true,
+      "followup_buttons": [
+        { "label": "Escalate to CPA — CPA should review the CP2000", "route_to": "99-escalation" },
+        { "label": "Client wants to respond themselves", "route_to": "notice_cp2000_self_respond" }
+      ]
+    },
+    {
+      "step_id": "notice_cp2000_self_respond",
+      "type": "message",
+      "content": "Client wants to respond to the CP2000 themselves.\n\nGeneral information about responding:\n  • The response must be mailed — there is no online response option\n  • Use the envelope included with the notice if available\n  • Send by certified mail (USPS) so you have proof of delivery\n  • Keep a copy of everything sent to the IRS\n  • The response must include the bottom portion of the CP2000 notice\n\nIRS resource for responding to CP2000:\n  https://www.irs.gov/individuals/understanding-your-cp2000-notice\n\nIMPORTANT: Even if the client wants to respond themselves,\na CPA review before sending can catch mistakes that are\nhard to fix after the fact. Strongly suggest CPA review.",
+      "disclaimer_template": "standard",
+      "irs_source_url": "https://www.irs.gov/individuals/understanding-your-cp2000-notice",
+      "escalation_recommended": true
+    },
+
+    {
+      "step_id": "notice_cp501_503",
+      "type": "message",
+      "urgency": "MEDIUM",
+      "content": "CP501 or CP503 — Balance Due Reminder\n\nWhat this means:\n  The IRS is reminding the client they have an outstanding balance.\n  CP501 is the first reminder. CP503 is the second (more urgent).\n\n  The notice will show:\n  • The amount owed\n  • The tax year it is for\n  • The payment due date\n\nGeneral options for the client:\n  Option 1: Pay the full amount — use IRS Direct Pay at IRS.gov/payments\n  Option 2: Set up a payment plan — available at IRS.gov/OPA\n  Option 3: Dispute the amount if the client believes it is wrong\n\nIMPORTANT: If the client does not respond, the IRS will\nsend more urgent notices (CP504, then LT11). The longer\nthe client waits, the fewer options they have.\n\nTell the client: 'The sooner you respond, the better your options.'",
+      "disclaimer_template": "standard",
+      "irs_source_url": "https://www.irs.gov/individuals/understanding-your-cp501-notice",
+      "followup_buttons": [
+        { "label": "Set up a payment plan", "route_to": "03-payment-options" },
+        { "label": "Client disputes the amount", "route_to": "99-escalation" },
+        { "label": "Start a new question", "route_to": "00-welcome" }
+      ]
+    },
+
+    {
+      "step_id": "notice_cp504",
+      "type": "message",
+      "urgency": "HIGH",
+      "content": "CP504 — URGENT: Intent to Seize State Tax Refund\n\nWhat this means:\n  This is a serious notice. The IRS plans to take (seize) the\n  client's state tax refund to apply it to the federal tax debt.\n\n  This notice also means the IRS may:\n  • File a federal tax lien (public record against the client's property)\n  • Begin the levy process on other assets\n\nThe client's response deadline is on the notice — check it now.\n\nAction required:\n  1. Find the response deadline on the notice\n  2. The client must act BEFORE that deadline\n  3. Payment or a payment plan may stop the levy\n\nThis notice level REQUIRES CPA involvement.\nA CPA may be able to:\n  • Stop the levy with a payment arrangement\n  • Request a Collections Due Process (CDP) hearing\n  • Explore other options\n\nDo NOT tell the client this will go away. It will not without action.",
+      "disclaimer_template": "urgent",
+      "irs_source_url": "https://www.irs.gov/individuals/understanding-your-cp504-notice",
+      "auto_escalate": true,
+      "followup_buttons": [
+        { "label": "ESCALATE NOW — URGENT", "route_to": "99-escalation" }
+      ]
+    },
+
+    {
+      "step_id": "notice_lt11",
+      "type": "message",
+      "urgency": "CRITICAL",
+      "content": "LT11 — CRITICAL: Final Notice of Intent to Levy\n\nThis is one of the most serious notices the IRS sends.\n\nWhat this means:\n  The IRS plans to TAKE (levy) the client's:\n  • Wages (directly from their employer)\n  • Bank account funds\n  • Social Security benefits\n  • Other assets\n\nThe client has 30 (thirty) days from the NOTICE DATE to respond.\nAfter 30 days, the IRS can begin the levy WITHOUT further warning.\n\nIMPORTANT RIGHTS the client has RIGHT NOW:\n  • The right to request a Collection Due Process (CDP) hearing\n    (Form 12153 — must be filed before the deadline)\n  • The right to propose a payment plan or other collection alternative\n  • The right to CPA representation\n\nDO NOT:\n  • Tell the client to ignore this\n  • Tell the client 'it will work itself out'\n  • Give any specific advice on what to do\n\nDO:\n  • Transfer to a CPA immediately\n  • Tell the client this requires immediate professional attention\n\nSCRIPT: 'This notice has a legal deadline and requires\nimmediate attention from a licensed CPA. I am connecting\nyou with one right now. Please do not hang up.'",
+      "disclaimer_template": "critical",
+      "irs_source_url": "https://www.irs.gov/individuals/understanding-your-lt11-notice",
+      "auto_escalate": true,
+      "escalation_urgency": "CRITICAL",
+      "followup_buttons": [
+        { "label": "ESCALATE NOW — CRITICAL", "route_to": "99-escalation" }
+      ]
+    },
+
+    {
+      "step_id": "notice_cp3219a",
+      "type": "message",
+      "urgency": "CRITICAL",
+      "content": "CP3219A — Statutory Notice of Deficiency\n\nThis is a formal legal document. It triggers court rights.\n\nWhat this means:\n  The IRS is formally telling the client they owe additional tax.\n  This notice gives the client the RIGHT to petition the U.S. Tax Court\n  WITHOUT paying the disputed tax first.\n\nThe deadline is on the notice — it is the COURT PETITION DEADLINE.\nThis is typically 90 days (150 days if the client is outside the U.S.)\n\nIF THE CLIENT MISSES THIS DEADLINE:\n  • They lose the right to Tax Court review\n  • The IRS assessment becomes final\n  • The only option is to pay and then sue for a refund in district court\n  • This is very difficult and expensive to fix\n\nThis notice REQUIRES a CPA or tax attorney IMMEDIATELY.\nDo not give any guidance on this notice. Transfer now.",
+      "disclaimer_template": "critical",
+      "irs_source_url": "https://www.irs.gov/individuals/understanding-your-cp3219a-notice",
+      "auto_escalate": true,
+      "escalation_urgency": "CRITICAL",
+      "followup_buttons": [
+        { "label": "ESCALATE NOW — CRITICAL — COURT DEADLINE", "route_to": "99-escalation" }
+      ]
+    },
+
+    {
+      "step_id": "notice_cp2501",
+      "type": "message",
+      "urgency": "LOW",
+      "content": "CP2501 — IRS Needs More Information\n\nWhat this means:\n  The IRS has a question about the client's return. They need\n  more information before they can process it fully.\n\n  The notice will explain exactly what information is needed.\n  This is usually:\n  • Documentation for a credit or deduction claimed\n  • Clarification about income reported\n  • Identity verification\n\nWhat to do:\n  1. Read the notice carefully — it lists exactly what is needed\n  2. Gather the requested documents\n  3. Respond by the deadline shown on the notice\n  4. Send by certified mail (USPS) — keep a copy of everything\n\nThis notice is generally lower urgency than others, but\ndo not ignore it. Missing the deadline can delay the\nclient's refund or result in an adjusted return.",
+      "disclaimer_template": "standard",
+      "irs_source_url": "https://www.irs.gov/individuals/understanding-your-cp2501-notice",
+      "escalation_recommended": false
+    },
+
+    {
+      "step_id": "notice_audit_exam",
+      "type": "message",
+      "urgency": "HIGH",
+      "content": "Audit or Examination Notice\n\nThe client received notice of an IRS audit (also called an examination).\n\nTypes of audits:\n  1. Correspondence audit — by mail. Most common. Usually asks for\n     specific documents. Less invasive.\n  2. Office audit — client goes to an IRS office.\n  3. Field audit — IRS agent comes to the client's home or business.\n     Most serious type.\n\nGeneral information:\n  • The notice will specify what records are needed\n  • There is always a response deadline — find it on the notice\n  • The client has the right to CPA or attorney representation\n  • The client does NOT have to attend an audit without representation\n\nThis REQUIRES CPA involvement.\n  Support agents cannot advise clients on audit responses.\n  The stakes are too high for any guess or paraphrase.\n\nScript: 'Audit notices require a licensed CPA. I am\nconnecting you with one of our CPAs right now. They\nwill guide you through the process.'",
+      "disclaimer_template": "urgent",
+      "irs_source_url": "https://www.irs.gov/businesses/small-businesses-self-employed/irs-audits",
+      "auto_escalate": true,
+      "escalation_urgency": "URGENT",
+      "followup_buttons": [
+        { "label": "ESCALATE NOW — AUDIT", "route_to": "99-escalation" }
+      ]
+    }
+  ]
+}
