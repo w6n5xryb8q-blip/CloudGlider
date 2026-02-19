@@ -160,6 +160,98 @@
         "Data retention policy pending legal review",
         "Unauthorized practice of law review pending"
       ]
+    },
+
+    "circular_230_guardrails": {
+      "reference_document": "docs/circular-230-advice-vs-information.md",
+      "governing_section": "Treasury Circular 230 §10.37 (Rev. 6-2014)",
+      "design_model": "translator_not_advocate",
+      "content_zones": {
+        "zone_1_safe": {
+          "description": "General information — universal rules, procedures, deadlines. CLAIRE can provide.",
+          "test": "Does the response apply a rule to a specific client's facts? If NO — Zone 1."
+        },
+        "zone_2_caution": {
+          "description": "Rule begins to apply to client's stated situation. Provide with strong CPA verification warning.",
+          "test": "Does the response use client-provided facts to qualify or describe their situation?"
+        },
+        "zone_3_prohibited": {
+          "description": "Tax advice — specific recommendation, eligibility determination, or prediction for a client. Auto-escalate.",
+          "test": "Does the response say what the client SHOULD do, QUALIFIES for, or WILL experience?"
+        }
+      },
+      "blocked_words_in_responses": [
+        "should",
+        "recommend",
+        "in your case",
+        "you qualify",
+        "probably",
+        "likely",
+        "better off",
+        "I suggest",
+        "you are entitled to",
+        "your best option"
+      ],
+      "required_disclaimer_on_every_response": "This information is for general educational purposes only and does not constitute tax advice. It is not specific to your situation. Tax laws change. Consult a licensed CPA or Enrolled Agent before taking action. Source: IRS.gov — {IRS_SOURCE_URL}",
+      "content_author_checklist": "docs/circular-230-advice-vs-information.md#practical-decision-tree"
+    },
+
+    "knowledge_verification": {
+      "reference_document": "docs/irs-cross-verification-strategy.md",
+      "system": "4-layer",
+      "layers": {
+        "layer_1_irs_subscriptions": {
+          "description": "IRS e-News email subscriptions — passive monitoring",
+          "cost": "Free",
+          "frequency": "Daily to weekly",
+          "required_subscriptions": [
+            "e-News for Tax Professionals (weekly, Fridays) — https://www.irs.gov/newsroom/e-news-subscriptions",
+            "IRS Newswire (2-3x/week) — https://www.irs.gov/newsroom/subscribe-to-irs-newswire",
+            "IRS Guidewire (as issued)",
+            "Quick Alerts (urgent/immediate)"
+          ],
+          "inbox": "CONFIGURE_BEFORE_LAUNCH — dedicated team email",
+          "review_schedule": "Every Monday morning by Knowledge Manager"
+        },
+        "layer_2_page_monitoring": {
+          "description": "Automated page-change detection on specific IRS.gov URLs",
+          "cost": "~$10-20/month",
+          "frequency": "Daily (high-risk pages), Weekly (medium/low)",
+          "tools": ["Visualping", "Distill.io", "Wachete", "ChangeTower"],
+          "pages_to_monitor": "All URLs in src/knowledge-base/irs-reference-map.md",
+          "alert_response_time_hours": 48
+        },
+        "layer_3_quarterly_review": {
+          "description": "Comprehensive human review of all CLAIRE content against current IRS.gov",
+          "cost": "CPA time (~4-6 hours per quarter)",
+          "frequency": "Quarterly: January, April, July, October",
+          "reviewer_required": "U.S.-licensed CPA or Enrolled Agent",
+          "checklist": "docs/irs-cross-verification-strategy.md#layer-3--quarterly-human-review"
+        },
+        "layer_4_event_triggered": {
+          "description": "Immediate review triggered by specific events",
+          "triggers": [
+            "New tax legislation — 48hr response",
+            "IRS emergency notice — 48hr response",
+            "Page change alert from Layer 2 — 48hr response",
+            "Client complaint about wrong info — same day",
+            "Agent flags suspicious CLAIRE answer — 24hr response",
+            "Natural disaster IRS extension — same day"
+          ],
+          "emergency_protocol": "Flag response as VERIFY-WITH-CPA → CPA reviews → update deployed → monitor escalation rate for 2 weeks"
+        }
+      },
+      "knowledge_manager_role": {
+        "description": "Designated person responsible for CLAIRE knowledge base accuracy",
+        "required_qualifications": "U.S. tax knowledge; ideally CPA, EA, or supervised by one",
+        "location": "U.S.-based preferred; must be available during U.S. business hours",
+        "status": "ROLE NOT YET ASSIGNED — REQUIRED BEFORE LAUNCH"
+      },
+      "last_verified_display": {
+        "show_on_every_response": true,
+        "format": "Last verified: {DATE} | Source: {IRS_URL}",
+        "purpose": "Transparency — agent and client can see how recent the information is"
+      }
     }
   }
 }
