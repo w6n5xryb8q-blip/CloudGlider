@@ -1,0 +1,56 @@
+{
+  "flow_id": "01-tax-deadlines",
+  "flow_name": "Tax Filing Deadlines",
+  "irs_source": "https://www.irs.gov/filing/individuals/when-to-file",
+  "last_verified": "2026-02-19",
+  "tax_year": "2025",
+  "steps": [
+    {
+      "step_id": "return_type_question",
+      "type": "button_selection",
+      "content": "Tax filing deadlines. Let me ask one question first.\n\nWhat type of return is your client filing?",
+      "options": [
+        { "label": "Individual (Form 1040)", "route_to": "deadline_1040" },
+        { "label": "S-Corp or Partnership (1120-S / 1065)", "route_to": "deadline_business_passthrough" },
+        { "label": "C-Corp (Form 1120)", "route_to": "deadline_ccorp" },
+        { "label": "Not sure", "route_to": "deadline_clarify" }
+      ]
+    },
+    {
+      "step_id": "deadline_1040",
+      "type": "message",
+      "content": "Individual (Form 1040) Filing Deadlines:\n\n• Deadline: April 15 of each year\n• If April 15 is a weekend or holiday, the deadline moves to the next business day\n• Extension available: Form 4868 — gives 6 more months to FILE\n• Extended deadline: October 15 of the same year\n\nIMPORTANT: An extension gives more TIME TO FILE — not more time to PAY.\nIf the client owes money, they still must pay by April 15 to avoid penalties.",
+      "disclaimer_template": "standard",
+      "irs_source_url": "https://www.irs.gov/filing/individuals/when-to-file",
+      "followup_buttons": [
+        { "label": "Tell me more about extensions", "route_to": "extension_detail" },
+        { "label": "What if the client cannot pay?", "route_to": "03-payment-options" },
+        { "label": "Start a new question", "route_to": "00-welcome" }
+      ],
+      "timezone_reminder": "All deadlines are EASTERN TIME (ET). Display current U.S. Eastern time during deadline conversations."
+    },
+    {
+      "step_id": "extension_detail",
+      "type": "message",
+      "content": "About Form 4868 — Extension of Time to File:\n\n• File Form 4868 BY April 15\n• No reason or explanation is required\n• The extension is automatic — the IRS does not need to approve it\n• Does NOT extend the payment deadline\n\nHow to file:\n1. Online at IRS Free File: https://www.irs.gov/filing/free-file-do-your-federal-taxes-for-free\n2. Mail paper Form 4868\n3. Your CPA firm can file this for the client\n\nWarning to tell your client:\n'Filing an extension does not stop penalties on unpaid taxes. Pay what you can by April 15.'",
+      "disclaimer_template": "standard",
+      "irs_source_url": "https://www.irs.gov/forms-pubs/about-form-4868"
+    },
+    {
+      "step_id": "deadline_business_passthrough",
+      "type": "message",
+      "content": "S-Corp (Form 1120-S) and Partnership (Form 1065) Deadlines:\n\n• Deadline: March 15 (one month BEFORE individual returns)\n• Extension: Form 7004 — gives 6 more months\n• Extended deadline: September 15\n\nWhy earlier? Partners and shareholders need their Schedule K-1 from these\nreturns before they can complete their personal (Form 1040) return.\n\nIf this is a complex business situation, escalate to a CPA.",
+      "disclaimer_template": "standard",
+      "irs_source_url": "https://www.irs.gov/businesses/small-businesses-self-employed/business-taxes",
+      "escalation_recommended": false
+    },
+    {
+      "step_id": "deadline_ccorp",
+      "type": "message",
+      "content": "C-Corp (Form 1120) Filing Deadline:\n\n• Deadline: April 15 for calendar-year corporations\n• Fiscal-year corporations: 15th day of the 4th month after the fiscal year ends\n• Extension: Form 7004 — gives 6 more months\n\nC-Corp taxes are complex. If your client has a C-Corp, escalate for guidance\non estimated taxes, deductions, and special rules.",
+      "disclaimer_template": "standard",
+      "irs_source_url": "https://www.irs.gov/businesses/small-businesses-self-employed/business-taxes",
+      "escalation_recommended": true
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "flow_id": "00-welcome",
+  "flow_name": "Welcome and Topic Selection",
+  "trigger": "session_start",
+  "steps": [
+    {
+      "step_id": "welcome_message",
+      "type": "message",
+      "content": "Hi! I am CLAIRE, your CPA support assistant.\n\nI am NOT a CPA. Always add the disclaimer when giving your client information.\n\nWhat does your client need help with today?",
+      "disclaimer_required": false
+    },
+    {
+      "step_id": "topic_menu",
+      "type": "button_selection",
+      "prompt": "Choose a topic:",
+      "options": [
+        { "label": "Tax Deadlines", "route_to": "01-tax-deadlines" },
+        { "label": "Refund Status", "route_to": "02-refund-status" },
+        { "label": "Payment Plans", "route_to": "03-payment-options" },
+        { "label": "IRS Notice or Letter", "route_to": "04-audit-notices" },
+        { "label": "Tax Forms", "route_to": "05-tax-forms" },
+        { "label": "Penalties", "route_to": "06-penalties" },
+        { "label": "Amended Returns", "route_to": "07-amended-returns" },
+        { "label": "Estimated Taxes", "route_to": "08-estimated-taxes" },
+        { "label": "Business Taxes", "route_to": "09-business-taxes" }
+      ],
+      "always_visible_button": {
+        "label": "ESCALATE NOW",
+        "route_to": "99-escalation",
+        "style": "red",
+        "position": "top_right"
+      }
+    },
+    {
+      "step_id": "no_match_fallback",
+      "type": "fallback",
+      "trigger": "unrecognized_input",
+      "content": "I am not sure I understood that. Can you pick the topic that is closest to your question?",
+      "action": "show_topic_menu",
+      "max_attempts_before_escalate": 2
+    }
+  ]
+}
