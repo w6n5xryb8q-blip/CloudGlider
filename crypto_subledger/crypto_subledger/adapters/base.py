@@ -67,7 +67,10 @@ class CSVAdapter(ABC):
             if tx is None:
                 result.skipped_rows += 1
                 continue
-            tx.source_row = row
+            # Adapters can pre-populate source_row (e.g. with metadata used
+            # by their own postprocess hook). Only fill it when they didn't.
+            if tx.source_row is None:
+                tx.source_row = row
             result.transactions.append(tx)
 
         result.transactions = self.postprocess(result.transactions, result)
