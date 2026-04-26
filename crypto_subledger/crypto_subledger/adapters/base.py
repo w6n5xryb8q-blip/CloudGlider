@@ -3,7 +3,7 @@ from __future__ import annotations
 import csv
 import io
 from abc import ABC, abstractmethod
-from typing import Iterable, Dict, Optional
+from typing import Iterable, Dict, List, Optional
 
 from ..canonical import NormalizationResult, Transaction
 
@@ -70,4 +70,14 @@ class CSVAdapter(ABC):
             tx.source_row = row
             result.transactions.append(tx)
 
+        result.transactions = self.postprocess(result.transactions, result)
         return result
+
+    def postprocess(self, transactions: List[Transaction],
+                    result: NormalizationResult) -> List[Transaction]:
+        """Optional hook for cross-row processing (e.g. merging multi-row swaps).
+
+        Default: identity. Adapters override when they need to combine rows that
+        share an external identifier such as a transaction hash.
+        """
+        return transactions
