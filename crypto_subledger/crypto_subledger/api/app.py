@@ -9,11 +9,18 @@ from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 from fastapi.security import APIKeyHeader
+from pydantic import BaseModel
 
 from ..adapters import available_sources, AdapterError
 from ..compliance import available_jurisdictions, ComplianceEngine, get_jurisdiction
 from ..cost_basis import available_methods, get_engine
 from ..integrations import available_integrations, ExportFormat
+from ..research import (
+    PerplexityClient,
+    PerplexityError,
+    explain_flag as _explain_flag,
+    research_recommendation as _research_recommendation,
+)
 from ..service import SubledgerService
 
 # ---------------------------------------------------------------------------
@@ -70,6 +77,9 @@ app.add_middleware(
 )
 
 _service = SubledgerService()
+
+# Perplexity client — module-level singleton; cheap because it's stateless.
+_perplexity = PerplexityClient()
 
 # In-memory store keyed by client_id. Swap for SQLAlchemy when persisting.
 _TX_STORE: dict[str, list] = {}
@@ -271,3 +281,57 @@ def export(integration: str, client_id: str,
         headers={"Content-Disposition":
                  f'attachment; filename="{artifact.filename}"'},
     )
+
+
+# ---------------------------------------------------------------------------
+# Perplexity-backed research endpoints
+# ---------------------------------------------------------------------------
+
+class _ResearchQuery(BaseModel):
+    query: str
+    jurisdiction: str = "US"
+
+
+class _FlagExplainerQuery(BaseModel):
+    flag: str
+    jurisdiction: str = "US"
+
+
+@app.post("/research/recommendation", dependencies=[Depends(_require_key)])
+def research_recommendation(body: _ResearchQuery):
+    """Live tax-law lookup for a recommendation card. Returns an answer plus
+    a list of citation URLs from authoritative sources."""
+    if not _perplexity.is_configured():
+        raise HTTPException(
+            status_code=503,
+            detail="research backend not configured (PERPLEXITY_API_KEY)",
+        )
+    try:
+        answer = _research_recommendation(
+            _perplexity,
+            query=body.query,
+            jurisdiction=body.jurisdiction,
+        )
+    except PerplexityError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+    return answer.to_json()
+
+
+@app.post("/research/flag-explainer", dependencies=[Depends(_require_key)])
+def research_flag_explainer(body: _FlagExplainerQuery):
+    """Plain-English explanation for a compliance flag like
+    `post_tcja_casualty_loss_limited`, with statute citations."""
+    if not _perplexity.is_configured():
+        raise HTTPException(
+            status_code=503,
+            detail="research backend not configured (PERPLEXITY_API_KEY)",
+        )
+    try:
+        answer = _explain_flag(
+            _perplexity,
+            flag=body.flag,
+            jurisdiction=body.jurisdiction,
+        )
+    except PerplexityError as exc:
+        raise HTTPException(status_code=502, detail=str(exc))
+    return answer.to_json()

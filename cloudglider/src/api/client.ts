@@ -83,3 +83,25 @@ export async function fetchSources(): Promise<string[]> {
 export async function fetchHealth(): Promise<{ status: string }> {
   return get('/health');
 }
+
+// ---- Research (Perplexity) ------------------------------------------------
+
+export interface ResearchAnswer {
+  answer: string;
+  citations: string[];
+  model: string;
+}
+
+export async function researchRecommendation(
+  query: string,
+  jurisdiction: string,
+): Promise<ResearchAnswer> {
+  return post<ResearchAnswer>('/research/recommendation', { query, jurisdiction });
+}
+
+export async function explainFlag(
+  flag: string,
+  jurisdiction: string,
+): Promise<ResearchAnswer> {
+  return post<ResearchAnswer>('/research/flag-explainer', { flag, jurisdiction });
+}

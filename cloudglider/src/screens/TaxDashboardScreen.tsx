@@ -2,13 +2,14 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   TrendingUp, TrendingDown, AlertTriangle, ChevronDown, ChevronUp,
-  RefreshCw, Clock, Zap,
+  RefreshCw, Clock, Zap, Sparkles,
 } from 'lucide-react';
 import clsx from 'clsx';
 import { Layout } from '../components/Layout';
 import { Button } from '../components/Button';
 import { Badge } from '../components/Badge';
-import { runCostBasis, runCompliance } from '../api/client';
+import { ResearchPanel } from '../components/ResearchPanel';
+import { runCostBasis, runCompliance, explainFlag } from '../api/client';
 import type { AppState, CountryCode, CostBasisMethod } from '../store/useAppStore';
 import type { Disposal } from '../api/types';
 
@@ -153,6 +154,9 @@ export function TaxDashboardScreen({ state, patch }: Props) {
   const summ = state.complianceSummary;
 
   const flaggedTxs = state.complianceResults.filter(r => r.flags.length > 0);
+
+  // Active compliance flag for the live-research drawer.
+  const [activeFlag, setActiveFlag] = useState<string | null>(null);
 
   return (
     <Layout
@@ -322,7 +326,15 @@ export function TaxDashboardScreen({ state, patch }: Props) {
                       <span className="text-xs font-mono text-gray-400 mr-2">{r.transaction_id.slice(0, 12)}…</span>
                       <div className="flex flex-wrap gap-1 mt-1">
                         {r.flags.map(f => (
-                          <Badge key={f} label={f.replace(/_/g, ' ')} color="yellow" />
+                          <button
+                            key={f}
+                            onClick={() => setActiveFlag(f)}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-yellow-100 text-yellow-800 hover:bg-yellow-200 hover:text-yellow-900 transition-colors group"
+                            title="Click for plain-English explanation"
+                          >
+                            {f.replace(/_/g, ' ')}
+                            <Sparkles size={10} className="opacity-50 group-hover:opacity-100" />
+                          </button>
                         ))}
                       </div>
                     </div>
@@ -345,6 +357,16 @@ export function TaxDashboardScreen({ state, patch }: Props) {
           </div>
         )}
       </div>
+
+      {/* Live flag explainer drawer */}
+      <ResearchPanel
+        open={activeFlag !== null}
+        title={activeFlag ? activeFlag.replace(/_/g, ' ') : ''}
+        subtitle={`Compliance flag · ${country}`}
+        cacheKey={activeFlag ? `${activeFlag}:${country}` : ''}
+        fetcher={() => explainFlag(activeFlag ?? '', country)}
+        onClose={() => setActiveFlag(null)}
+      />
     </Layout>
   );
 }

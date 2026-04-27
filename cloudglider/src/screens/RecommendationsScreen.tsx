@@ -1,9 +1,11 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Lightbulb, ShieldCheck, AlertTriangle, TrendingDown, Calendar, FileText } from 'lucide-react';
+import { Lightbulb, ShieldCheck, AlertTriangle, TrendingDown, Calendar, FileText, Sparkles } from 'lucide-react';
 import clsx from 'clsx';
 import { Layout } from '../components/Layout';
 import { Button } from '../components/Button';
+import { ResearchPanel } from '../components/ResearchPanel';
+import { researchRecommendation } from '../api/client';
 import type { AppState } from '../store/useAppStore';
 
 interface Props {
@@ -17,6 +19,8 @@ interface Rec {
   title: string;
   detail: string;
   action?: string;
+  /** Question sent to Perplexity when the user clicks "Get latest guidance". */
+  researchQuery?: string;
 }
 
 const PRIORITY_STYLE = {
@@ -57,6 +61,9 @@ function useRecommendations(state: AppState): Rec[] {
           'These are taxed as ordinary income in the US. Consider whether any positions can ' +
           'be held past the one-year mark before disposal to qualify for preferential long-term rates.',
         action: 'Hold positions past the 1-year threshold where possible.',
+        researchQuery:
+          'What are the current short-term vs long-term capital gains tax rates for ' +
+          'cryptocurrency, including the holding-period threshold and current ordinary-income brackets?',
       });
     }
 
@@ -75,6 +82,9 @@ function useRecommendations(state: AppState): Rec[] {
           'These losses can offset capital gains. Confirm wash-sale rules do not apply (crypto is ' +
           'currently exempt from wash-sale in the US under IRS Notice 2014-21).',
         action: 'Pair losses against gains before year-end to reduce net taxable income.',
+        researchQuery:
+          'Does the wash-sale rule (IRC § 1091) currently apply to cryptocurrency disposals? ' +
+          'Has there been any legislative change extending it to digital assets?',
       });
     }
 
@@ -90,6 +100,9 @@ function useRecommendations(state: AppState): Rec[] {
           'Staking rewards, mining income, and airdrops must be recognized at fair market value ' +
           'on the date received. Without this data, income may be under-reported.',
         action: 'Source historical price data for the missing dates (e.g. CoinGecko API).',
+        researchQuery:
+          'Per IRS Notice 2014-21 and Rev. Rul. 2023-14, what is the rule for recognising ' +
+          'fair market value of cryptocurrency staking rewards and airdrops at receipt?',
       });
     }
 
@@ -104,6 +117,9 @@ function useRecommendations(state: AppState): Rec[] {
           'Coinbase and Binance are required to file Form 1099-DA for US customers from 2025 onwards. ' +
           'Cross-check the proceeds and basis figures on the forms against this subledger.',
         action: 'Request 1099-DA from broker(s) and reconcile against calculated amounts.',
+        researchQuery:
+          'What does Form 1099-DA require crypto brokers to report for the current tax year, ' +
+          'and what is the effective date for proceeds vs. cost-basis reporting?',
       });
     }
 
@@ -118,6 +134,9 @@ function useRecommendations(state: AppState): Rec[] {
           'For crypto received as a gift, the cost basis carries over from the original donor. ' +
           'You need the donor\'s purchase price and date to calculate gain/loss on future disposal.',
         action: 'Obtain written documentation of the donor\'s original cost basis.',
+        researchQuery:
+          'Per IRC § 1015, what is the carryover-basis rule for property received as a gift, ' +
+          'and how does it apply to cryptocurrency?',
       });
     }
 
@@ -132,6 +151,9 @@ function useRecommendations(state: AppState): Rec[] {
           'Gifts up to the annual exclusion limit (USD 18,000 for 2024) per recipient are not subject ' +
           'to gift tax reporting. Amounts above this require Form 709 filing.',
         action: 'Confirm total gifts to each recipient do not exceed the annual exclusion.',
+        researchQuery:
+          'What is the current annual gift-tax exclusion amount per recipient under IRC § 2503(b), ' +
+          'and what triggers a Form 709 filing requirement?',
       });
     }
 
@@ -146,6 +168,9 @@ function useRecommendations(state: AppState): Rec[] {
           'The Tax Cuts and Jobs Act (2017) limits personal casualty loss deductions to federally ' +
           'declared disasters. Crypto lost to theft or negligence is generally NOT deductible until 2026.',
         action: 'Do not auto-deduct. Flag for CPA review if disaster declaration applies.',
+        researchQuery:
+          'Under IRC § 165(h) post-TCJA, what is the current treatment of personal casualty ' +
+          'and theft losses for cryptocurrency? Is the 2026 sunset still in effect?',
       });
     }
 
@@ -160,6 +185,9 @@ function useRecommendations(state: AppState): Rec[] {
           'The Annual Exempt Amount for 2024/25 is £3,000. Net gains below this threshold are not ' +
           'taxable. The allowance has been significantly reduced in recent years — review carefully.',
         action: 'Subtract the annual exempt amount before calculating CGT liability.',
+        researchQuery:
+          'What is the current UK Capital Gains Tax Annual Exempt Amount and the current CGT rates ' +
+          'for cryptocurrency disposals?',
       });
     }
 
@@ -175,6 +203,9 @@ function useRecommendations(state: AppState): Rec[] {
           'This can defer tax liability compared to FIFO — especially valuable if you hold lots with ' +
           'different cost bases.',
         action: 'Re-run the Tax Dashboard with HIFO selected and compare the net gain figure.',
+        researchQuery:
+          'Does the IRS currently allow specific-identification (HIFO) cost basis for cryptocurrency, ' +
+          'and what documentation is required under Rev. Rul. 2019-24 / Rev. Proc. 2024-28?',
       });
     }
 
@@ -203,6 +234,9 @@ function useRecommendations(state: AppState): Rec[] {
           'The IRS recommends keeping crypto transaction records for at least 3 years (up to 7 for ' +
           'substantial under-reporting). This export and the source CSVs constitute your primary records.',
         action: 'Archive the exported ledger file alongside your source exchange CSVs.',
+        researchQuery:
+          'What is the IRS record retention requirement for cryptocurrency transactions, and how ' +
+          'does the statute of limitations under IRC § 6501 apply to substantial under-reporting?',
       });
     }
 
@@ -216,6 +250,7 @@ function useRecommendations(state: AppState): Rec[] {
 export function RecommendationsScreen({ state }: Props) {
   const nav = useNavigate();
   const recs = useRecommendations(state);
+  const [activeRec, setActiveRec] = useState<Rec | null>(null);
 
   return (
     <Layout
@@ -266,6 +301,15 @@ export function RecommendationsScreen({ state }: Props) {
                         → {rec.action}
                       </p>
                     )}
+                    {rec.researchQuery && (
+                      <button
+                        onClick={() => setActiveRec(rec)}
+                        className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-brand-600 hover:text-brand-700 transition-colors"
+                      >
+                        <Sparkles size={12} />
+                        Get latest guidance
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -278,6 +322,19 @@ export function RecommendationsScreen({ state }: Props) {
           </>
         )}
       </div>
+
+      {/* Live research drawer */}
+      <ResearchPanel
+        open={activeRec !== null}
+        title={activeRec?.title ?? ''}
+        subtitle={`Live ${state.country} tax-law research`}
+        cacheKey={activeRec ? `${activeRec.id}:${state.country}` : ''}
+        fetcher={() => researchRecommendation(
+          activeRec?.researchQuery ?? '',
+          state.country,
+        )}
+        onClose={() => setActiveRec(null)}
+      />
     </Layout>
   );
 }
