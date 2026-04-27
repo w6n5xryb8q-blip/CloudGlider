@@ -2,9 +2,12 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from typing import List, Dict, Iterable
+from typing import List, Dict, Iterable, Optional, TYPE_CHECKING
 
 from ..canonical import Transaction, TaxTreatment, CostBasisMethod
+
+if TYPE_CHECKING:
+    from ..cost_basis import CostBasisEngine, Disposal
 
 
 @dataclass
@@ -32,14 +35,16 @@ class JurisdictionRules(ABC):
 
     @abstractmethod
     def evaluate(self, tx: Transaction,
-                 holding_periods: Dict[str, int] | None = None
+                 holding_periods: Dict[str, int] | None = None,
+                 disposal: Optional["Disposal"] = None,
                  ) -> ComplianceResult:
         """Return treatments + flags for a single transaction.
 
-        `holding_periods` (optional) maps asset → days since acquisition lot,
-        used for long/short term classification when the engine has cost-basis
-        context. Adapters that don't track lots can omit it; rules degrade to
-        flagging for review.
+        `holding_periods` maps asset → days since the oldest open lot, used
+        as a coarse hint when no per-disposal lot match is available.
+        `disposal` is the per-transaction Disposal record produced by a
+        CostBasisEngine pass (preferred when present; gives precise long/
+        short classification per matched lot).
         """
 
 
@@ -48,16 +53,36 @@ class ComplianceEngine:
 
     Cross-border clients can supply multiple jurisdictions; the engine runs each
     and stores treatments per jurisdiction so the accountant can compare.
+
+    When `cost_basis` is supplied, the engine first runs the full cost-basis
+    pass, then evaluates compliance per-tx with the resulting Disposal record
+    available to the rule. This is what unlocks accurate long/short
+    classification (US) and pooled cost (UK).
     """
 
-    def __init__(self, rules: JurisdictionRules):
+    def __init__(self, rules: JurisdictionRules,
+                 cost_basis: Optional["CostBasisEngine"] = None):
         self.rules = rules
+        self.cost_basis = cost_basis
+        self.disposals: List["Disposal"] = []
 
     def apply(self, transactions: Iterable[Transaction]
               ) -> List[ComplianceResult]:
-        results = []
-        for tx in transactions:
-            result = self.rules.evaluate(tx)
+        txs = list(transactions)
+        disposals_by_tx: Dict[str, "Disposal"] = {}
+        if self.cost_basis is not None:
+            self.disposals = self.cost_basis.process(txs)
+            for d in self.disposals:
+                # Multiple disposal legs per tx are possible (rare); keep first.
+                disposals_by_tx.setdefault(d.transaction_id, d)
+
+        results: List[ComplianceResult] = []
+        for tx in txs:
+            holding = (self.cost_basis.holding_periods_at(tx.timestamp)
+                       if self.cost_basis is not None else None)
+            disposal = disposals_by_tx.get(tx.id)
+            result = self.rules.evaluate(tx, holding_periods=holding,
+                                         disposal=disposal)
             tx.tax_treatments = list(result.treatments)
             tx.compliance_flags = list(result.flags)
             results.append(result)

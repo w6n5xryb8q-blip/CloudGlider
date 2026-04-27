@@ -12,10 +12,13 @@ follow-up work.
 """
 from __future__ import annotations
 
-from typing import Dict
+from typing import Dict, Optional, TYPE_CHECKING
 
 from ...canonical import Transaction, TransactionType, TaxTreatment, CostBasisMethod
 from ..engine import JurisdictionRules, ComplianceResult
+
+if TYPE_CHECKING:
+    from ...cost_basis import Disposal
 from .us import (
     ORDINARY_INCOME_TYPES,
     DISPOSITION_TYPES,
@@ -31,7 +34,8 @@ class DERules(JurisdictionRules):
     reporting_currency = "EUR"
 
     def evaluate(self, tx: Transaction,
-                 holding_periods: Dict[str, int] | None = None
+                 holding_periods: Dict[str, int] | None = None,
+                 disposal: Optional["Disposal"] = None,
                  ) -> ComplianceResult:
         result = ComplianceResult(transaction_id=tx.id)
         holding_periods = holding_periods or {}

@@ -6,7 +6,8 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
 
 from ..adapters import available_sources, AdapterError
-from ..compliance import available_jurisdictions
+from ..compliance import available_jurisdictions, ComplianceEngine, get_jurisdiction
+from ..cost_basis import available_methods, get_engine
 from ..integrations import available_integrations, ExportFormat
 from ..service import SubledgerService
 
@@ -44,6 +45,101 @@ def list_jurisdictions():
 @app.get("/integrations")
 def list_integrations():
     return {"integrations": available_integrations()}
+
+
+@app.get("/cost-basis-methods")
+def list_cost_basis_methods():
+    return {"methods": available_methods()}
+
+
+@app.post("/cost-basis/{method}")
+def compute_cost_basis(method: str, client_id: str,
+                       reporting_currency: str = "USD"):
+    """Compute realized gain/loss using the requested cost-basis method.
+
+    Methods: fifo, lifo, hifo, section_104 (UK).
+    """
+    txs = _TX_STORE.get(client_id, [])
+    if not txs:
+        raise HTTPException(status_code=404,
+                            detail=f"no transactions for client {client_id}")
+    try:
+        engine = get_engine(method, reporting_currency=reporting_currency)
+    except KeyError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    disposals = engine.process(txs)
+
+    return {
+        "method": method,
+        "client_id": client_id,
+        "reporting_currency": reporting_currency,
+        "disposals": [
+            {
+                "transaction_id": d.transaction_id,
+                "asset": d.asset,
+                "quantity": str(d.quantity),
+                "proceeds": str(d.proceeds),
+                "cost_basis": str(d.cost_basis),
+                "gain_loss": str(d.gain_loss),
+                "disposed_at": d.disposed_at.isoformat(),
+                "matches": [
+                    {
+                        "quantity": str(m.quantity),
+                        "cost_basis_consumed": str(m.cost_basis_consumed),
+                        "rule": m.rule,
+                        "lot_acquired_at": m.lot.acquired_at.isoformat(),
+                    }
+                    for m in d.matches
+                ],
+                "notes": d.notes,
+            }
+            for d in disposals
+        ],
+        "totals": {
+            "proceeds": str(sum((d.proceeds for d in disposals),
+                                start=__import__("decimal").Decimal("0"))),
+            "cost_basis": str(sum((d.cost_basis for d in disposals),
+                                  start=__import__("decimal").Decimal("0"))),
+            "gain_loss": str(sum((d.gain_loss for d in disposals),
+                                 start=__import__("decimal").Decimal("0"))),
+            "disposal_count": len(disposals),
+        },
+    }
+
+
+@app.post("/compliance/{country_code}/with-cost-basis/{method}")
+def apply_compliance_with_cost_basis(country_code: str, method: str,
+                                      client_id: str,
+                                      reporting_currency: str = "USD"):
+    """Apply jurisdictional compliance using a real cost-basis pass.
+
+    This is the path that lets US disposals get accurate long/short
+    classification (per matched lot) and UK disposals get their pooled
+    cost from §104.
+    """
+    txs = _TX_STORE.get(client_id, [])
+    if not txs:
+        raise HTTPException(status_code=404,
+                            detail=f"no transactions for client {client_id}")
+    try:
+        rules = get_jurisdiction(country_code)
+        engine = get_engine(method, reporting_currency=reporting_currency)
+    except KeyError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+    ComplianceEngine(rules, cost_basis=engine).apply(txs)
+
+    return {
+        "country": country_code.upper(),
+        "method": method,
+        "evaluated": len(txs),
+        "needs_review": sum(
+            1 for t in txs
+            if any(tt.value == "needs_review" for tt in t.tax_treatments)
+        ),
+        "flagged": sum(1 for t in txs if t.compliance_flags),
+    }
 
 
 @app.post("/ingest")

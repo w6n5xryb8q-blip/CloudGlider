@@ -13,10 +13,13 @@ and the 30-day rule are not yet implemented (pending lot-tracking integration).
 """
 from __future__ import annotations
 
-from typing import Dict
+from typing import Dict, Optional, TYPE_CHECKING
 
 from ...canonical import Transaction, TransactionType, TaxTreatment, CostBasisMethod
 from ..engine import JurisdictionRules, ComplianceResult
+
+if TYPE_CHECKING:
+    from ...cost_basis import Disposal
 from .us import (
     ORDINARY_INCOME_TYPES,
     DISPOSITION_TYPES,
@@ -33,7 +36,8 @@ class UKRules(JurisdictionRules):
     reporting_currency = "GBP"
 
     def evaluate(self, tx: Transaction,
-                 holding_periods: Dict[str, int] | None = None
+                 holding_periods: Dict[str, int] | None = None,
+                 disposal: Optional["Disposal"] = None,
                  ) -> ComplianceResult:
         result = ComplianceResult(transaction_id=tx.id)
 
@@ -41,11 +45,23 @@ class UKRules(JurisdictionRules):
             result.treatments.append(TaxTreatment.ORDINARY_INCOME)
 
         elif tx.type in DISPOSITION_TYPES:
-            # All gains from disposal go through Section 104 pool — no long/short split.
-            result.treatments.append(TaxTreatment.NEEDS_REVIEW)
-            result.flags.append("apply_section_104_pool")
-            result.flags.append("check_30_day_bed_and_breakfast_rule")
-            result.flags.append("subtract_annual_cgt_exemption")
+            if disposal is not None and disposal.matches:
+                # All UK disposals net to a single capital-gain figure
+                # regardless of long/short. We use CAPITAL_GAIN_SHORT as the
+                # canonical "taxable capital gain" bucket since UK doesn't
+                # split by holding period.
+                result.treatments.append(TaxTreatment.CAPITAL_GAIN_SHORT)
+                rules_used = sorted({m.rule for m in disposal.matches})
+                for r in rules_used:
+                    result.flags.append(f"matched:{r}")
+                result.flags.append("subtract_annual_cgt_exemption")
+                if any("shortfall" in n for n in disposal.notes):
+                    result.flags.append("disposal_shortfall_no_basis")
+            else:
+                result.treatments.append(TaxTreatment.NEEDS_REVIEW)
+                result.flags.append("apply_section_104_pool")
+                result.flags.append("check_30_day_bed_and_breakfast_rule")
+                result.flags.append("subtract_annual_cgt_exemption")
 
         elif tx.type in ACQUISITION_TYPES:
             result.flags.append("add_to_section_104_pool")

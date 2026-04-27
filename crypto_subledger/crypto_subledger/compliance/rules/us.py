@@ -14,10 +14,13 @@ Source guidance (paraphrased, not legal advice):
 """
 from __future__ import annotations
 
-from typing import Dict
+from typing import Dict, Optional, TYPE_CHECKING
 
 from ...canonical import Transaction, TransactionType, TaxTreatment, CostBasisMethod, Direction
 from ..engine import JurisdictionRules, ComplianceResult
+
+if TYPE_CHECKING:
+    from ...cost_basis import Disposal
 
 
 ORDINARY_INCOME_TYPES = {
@@ -60,7 +63,8 @@ class USRules(JurisdictionRules):
     reporting_currency = "USD"
 
     def evaluate(self, tx: Transaction,
-                 holding_periods: Dict[str, int] | None = None
+                 holding_periods: Dict[str, int] | None = None,
+                 disposal: Optional["Disposal"] = None,
                  ) -> ComplianceResult:
         result = ComplianceResult(transaction_id=tx.id)
         holding_periods = holding_periods or {}
@@ -73,16 +77,43 @@ class USRules(JurisdictionRules):
                 result.flags.append("missing_fmv_at_receipt")
 
         elif tx.type in DISPOSITION_TYPES:
-            disposed = [leg for leg in tx.legs if leg.direction == Direction.OUT]
-            for leg in disposed:
-                days = holding_periods.get(leg.money.asset)
-                if days is None:
-                    result.treatments.append(TaxTreatment.NEEDS_REVIEW)
-                    result.flags.append(f"holding_period_unknown:{leg.money.asset}")
-                elif days > self.long_term_threshold_days:
+            # Prefer per-disposal lot info from the cost-basis engine.
+            if disposal is not None and disposal.matches:
+                # Each matched lot is independently long/short.
+                long_qty = sum(
+                    (m.quantity for m in disposal.matches
+                     if (disposal.disposed_at - m.lot.acquired_at).days
+                        > self.long_term_threshold_days),
+                    start=type(disposal.quantity)(0),
+                )
+                short_qty = disposal.quantity - long_qty
+                if long_qty > 0 and short_qty > 0:
+                    result.treatments.append(TaxTreatment.CAPITAL_GAIN_LONG)
+                    result.treatments.append(TaxTreatment.CAPITAL_GAIN_SHORT)
+                    result.flags.append("split_long_and_short_term_lots")
+                elif long_qty > 0:
                     result.treatments.append(TaxTreatment.CAPITAL_GAIN_LONG)
                 else:
                     result.treatments.append(TaxTreatment.CAPITAL_GAIN_SHORT)
+                if any("shortfall" in n for n in disposal.notes):
+                    result.flags.append("disposal_shortfall_no_basis")
+            else:
+                # Fall back to coarse holding-period hint. Skip fiat OUT
+                # legs — disposing fiat isn't a taxable event.
+                from ...canonical.enums import AssetClass
+                disposed = [leg for leg in tx.legs
+                            if leg.direction == Direction.OUT
+                            and leg.money.asset_class != AssetClass.FIAT]
+                for leg in disposed:
+                    days = holding_periods.get(leg.money.asset)
+                    if days is None:
+                        result.treatments.append(TaxTreatment.NEEDS_REVIEW)
+                        result.flags.append(
+                            f"holding_period_unknown:{leg.money.asset}")
+                    elif days > self.long_term_threshold_days:
+                        result.treatments.append(TaxTreatment.CAPITAL_GAIN_LONG)
+                    else:
+                        result.treatments.append(TaxTreatment.CAPITAL_GAIN_SHORT)
 
             if tx.type == TransactionType.GIFT_SENT:
                 result.treatments = [TaxTreatment.GIFT]
