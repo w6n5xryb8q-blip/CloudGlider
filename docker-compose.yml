@@ -1,0 +1,49 @@
+version: "3.9"
+
+# ────────────────────────────────────────────────────────────────────────────
+# CloudGlider full-stack — backend (FastAPI) + frontend (React/Nginx)
+#
+# Quick start:
+#   cp .env.example .env          # fill in real keys
+#   docker compose up --build -d
+#   open http://localhost:5173
+#
+# Optional — Perplexity live-research feature:
+#   Add PERPLEXITY_API_KEY=<your-key> to .env
+# ────────────────────────────────────────────────────────────────────────────
+
+services:
+  backend:
+    build:
+      context: ./crypto_subledger
+      dockerfile: Dockerfile
+    image: cloudglider-backend:latest
+    restart: unless-stopped
+    environment:
+      CRYPTO_SUBLEDGER_API_KEY: ${CRYPTO_SUBLEDGER_API_KEY:-change-me-in-production}
+      CRYPTO_SUBLEDGER_CORS_ORIGINS: ${CRYPTO_SUBLEDGER_CORS_ORIGINS:-http://localhost:5173}
+      PERPLEXITY_API_KEY: ${PERPLEXITY_API_KEY:-}
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  frontend:
+    build:
+      context: ./cloudglider
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}
+        VITE_API_KEY: ${VITE_API_KEY:-change-me-in-production}
+    image: cloudglider-frontend:latest
+    restart: unless-stopped
+    ports:
+      - "5173:80"
+    depends_on:
+      backend:
+        condition: service_healthy
