@@ -57,8 +57,9 @@ export function ImportScreen({ state, patch }: Props) {
     setError(null);
     try {
       const source = selectedSource === 'auto' ? undefined : selectedSource;
-      const res = await ingestFile(pendingFile, state.clientId, source);
+      const res = await ingestFile(pendingFile, source);
       patch({
+        clientId: res.client_id,
         source: res.source,
         transactions: res.transactions,
         ingestErrors: res.errors,

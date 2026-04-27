@@ -36,7 +36,7 @@ export interface AppState {
 
 function initialState(): AppState {
   return {
-    clientId: `client_${Date.now()}`,
+    clientId: '',
     source: null,
     transactions: [],
     ingestErrors: [],

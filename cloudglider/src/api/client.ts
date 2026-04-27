@@ -5,12 +5,23 @@ import type {
 } from './types';
 
 const BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:8000';
+const API_KEY = import.meta.env.VITE_API_KEY ?? '';
+
+function authHeaders(): Record<string, string> {
+  return API_KEY ? { 'X-API-Key': API_KEY } : {};
+}
 
 async function post<T>(path: string, body: FormData | Record<string, unknown>): Promise<T> {
-  const init: RequestInit =
-    body instanceof FormData
-      ? { method: 'POST', body }
-      : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+  let init: RequestInit;
+  if (body instanceof FormData) {
+    init = { method: 'POST', headers: { ...authHeaders() }, body };
+  } else {
+    init = {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeaders() },
+      body: JSON.stringify(body),
+    };
+  }
   const res = await fetch(`${BASE}${path}`, init);
   if (!res.ok) {
     const text = await res.text();
@@ -20,19 +31,17 @@ async function post<T>(path: string, body: FormData | Record<string, unknown>): 
 }
 
 async function get<T>(path: string): Promise<T> {
-  const res = await fetch(`${BASE}${path}`);
+  const res = await fetch(`${BASE}${path}`, { headers: authHeaders() });
   if (!res.ok) throw new Error(`API ${res.status}`);
   return res.json() as Promise<T>;
 }
 
 export async function ingestFile(
   file: File,
-  clientId: string,
   source?: string,
 ): Promise<IngestResponse> {
   const fd = new FormData();
   fd.append('file', file);
-  fd.append('client_id', clientId);
   if (source) fd.append('source', source);
   return post<IngestResponse>('/ingest', fd);
 }
