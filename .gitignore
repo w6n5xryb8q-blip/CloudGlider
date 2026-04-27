@@ -1,0 +1,4 @@
+# Build artifacts produced outside the package directory.
+*.tgz
+*.tar.gz
+*.whl
